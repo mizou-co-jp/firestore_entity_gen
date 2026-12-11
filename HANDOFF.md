@@ -1,0 +1,40 @@
+# HANDOFF（firestore_entity_gen）
+
+最終更新: 2026-12-12 ／ 担当 issue: mizou-co-jp/tasks#440 ／ 作業枝: `dev`（push 済み）
+
+## いまの状態
+- 版は `0.1.0`（pubspec・CHANGELOG とも）。**pub.dev へはまだ出していない。タグも打っていない**
+- pana（pub.dev の採点）: **120 → 160 / 160**（記録は `.agent-logs/pana_before.txt` / `pana_after.txt`。git 管理外）
+- `dart pub publish --dry-run`: **警告 0 件**
+- `dart analyze` 0 件、テスト 5 本（本体）+ 2 本（example）すべて通過
+- 依存の下限は `dart pub downgrade` で実測して決めた（analyzer 9.0.0 / build 4.0.3 / source_gen 4.1.1 / dart_style 3.1.3 で解析・テストが通る）
+- 道具は fvm の Flutter 3.47.1（Dart 3.13.1）。`export PATH="$HOME/fvm/versions/3.47.1/bin:$PATH"` してから `dart ...`
+
+## 0.1.0 で壊す変更（CHANGELOG に英語で記載済み）
+1. Dart 3.9 以上が必須。analyzer / build / source_gen を現行版へ
+2. CLI の part ファイル名が `<コレクション>.g.dart` → `<コレクション>.firestore.dart`
+   （`.g.dart` は build_runner が自分の物として消すため。古い `.g.dart` を消して CLI を再実行してもらう）
+3. CLI の `--enum` は項目の型そのものを enum にする。enum 名はクラス名が頭に付く（`UserPlan`）
+4. 注釈方式は「名前付き引数だけのコンストラクタ」と `fromFirestore` ファクトリが前提
+
+## 配布（GitHub Actions からの自動配布。利用者が決定）
+`.github/workflows/publish.yml` を置いた。`v0.1.0` のようなタグを push すると pub.dev へ出る。
+**その前に pub.dev の管理画面で利用者が 1 回だけ設定する:**
+1. https://pub.dev/packages/firestore_entity_gen/admin を開く（mizou.co.jp パブリッシャーの管理者で）
+2. 「Automated publishing」→「Enable publishing from GitHub Actions」にチェック
+3. Repository に `mizou-co-jp/firestore_entity_gen`
+4. Tag pattern に `v{{version}}`
+5. 保存
+
+## 配布に残る作業（親／利用者）
+1. CI（`.github/workflows/ci.yml`。解析とテストの自動検査）が dev で緑になるのを確かめる
+2. `/code-review` を回す
+3. `dev` → `main` へ合流（既定ブランチ。README のバッジ・画像は main を見ている）
+4. 上の pub.dev 設定
+5. main で `git tag v0.1.0 && git push origin v0.1.0` → Actions の「Publish to pub.dev」が動く
+
+## メモ
+- golden（期待される生成結果）の更新は `UPDATE_GOLDENS=1 dart test`
+- example は `cd example && dart run build_runner build` で `book.g.dart` を作り直す。
+  `lib/cli/` は `dart run firestore_entity_gen:gen_from_firestore -c users --enum -j ../test/fixtures/users.json -o lib/cli`
+- 実データ（gcloud + Firestore REST）での CLI 実行は未確認（認証が無いため）。fixture の JSON でだけ確認
