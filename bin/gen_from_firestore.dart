@@ -11,8 +11,7 @@ import 'package:firestore_entity_gen/src/cli/entity_from_documents.dart';
 
 Future<String?> _accessToken(String? serviceAccount) async {
   final env = <String, String>{
-    if (serviceAccount != null)
-      'GOOGLE_APPLICATION_CREDENTIALS': serviceAccount,
+    'GOOGLE_APPLICATION_CREDENTIALS': ?serviceAccount,
   };
   try {
     final result = await Process.run('gcloud', [

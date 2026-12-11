@@ -62,7 +62,7 @@ class GeneratedEntity {
   /// File name (without directory) of the entity class, e.g. `users.dart`.
   final String libFileName;
 
-  /// File name of the part file, e.g. `users.g.dart`.
+  /// File name of the part file, e.g. `users.firestore.dart`.
   final String partFileName;
 
   /// Contents of [libFileName].
@@ -196,7 +196,8 @@ GeneratedEntity generateEntity({
   final cls = className ?? singularPascalCase(collection);
   final baseName = collection.toLowerCase();
   final libFileName = '$baseName.dart';
-  final partFileName = '$baseName.g.dart';
+  // Not `.g.dart`: build_runner owns that suffix and would delete the file.
+  final partFileName = '$baseName.firestore.dart';
 
   final fields = <String, _Field>{};
   for (final doc in documents) {

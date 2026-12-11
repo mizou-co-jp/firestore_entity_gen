@@ -16,9 +16,9 @@ void main() {
       emitEnums: true,
     );
     expect(generated.libFileName, 'users.dart');
-    expect(generated.partFileName, 'users.g.dart');
+    expect(generated.partFileName, 'users.firestore.dart');
     final libGolden = File('test/goldens/users.dart.golden');
-    final partGolden = File('test/goldens/users.g.dart.golden');
+    final partGolden = File('test/goldens/users.firestore.dart.golden');
     if (Platform.environment['UPDATE_GOLDENS'] == '1') {
       libGolden.writeAsStringSync(generated.libSource);
       partGolden.writeAsStringSync(generated.partSource);

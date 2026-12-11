@@ -3,7 +3,7 @@
 
 import 'package:firestore_entity_gen/firestore_entity_gen.dart';
 
-part 'users.g.dart';
+part 'users.firestore.dart';
 
 /// Entity for documents in the `users` collection.
 ///
