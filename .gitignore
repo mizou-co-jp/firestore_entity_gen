@@ -88,3 +88,6 @@ ui-debug.log
 
 # FVM Version Cache
 .fvm/
+# FVM / agent logs
+.fvm/
+.agent-logs/
