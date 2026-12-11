@@ -92,16 +92,12 @@ void main() {
 
   test('rejects annotations on non-class elements', () async {
     final logs = <String>[];
-    await _build(
-      'bad.dart',
-      '''
+    await _build('bad.dart', '''
 import 'package:firestore_entity_gen/firestore_entity_gen.dart';
 part 'bad.g.dart';
 @FirestoreEntity()
 const notAClass = 1;
-''',
-      onLog: logs.add,
-    );
+''', onLog: logs.add);
     expect(logs.join('\n'), contains('can only be applied to classes'));
   });
 }
