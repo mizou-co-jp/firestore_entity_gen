@@ -68,6 +68,24 @@ Future<TestBuilderResult> _build(
   );
 }
 
+/// Runs the builder on [source] and returns the generated part.
+Future<String> _generate(String source) async {
+  late String actual;
+  await _build(
+    'm.dart',
+    source,
+    outputs: {
+      'a|lib/m.firestore_entity_gen.g.part': decodedMatches(
+        predicate<String>((s) {
+          actual = s;
+          return true;
+        }),
+      ),
+    },
+  );
+  return actual;
+}
+
 void main() {
   test('generates converters matching the golden file', () async {
     final golden = File('test/goldens/user.g.part');
@@ -99,5 +117,28 @@ part 'bad.g.dart';
 const notAClass = 1;
 ''', onLog: logs.add);
     expect(logs.join('\n'), contains('can only be applied to classes'));
+  });
+
+  test('uses constructor defaults when the key is missing', () async {
+    final out = await _generate('''
+import 'package:firestore_entity_gen/firestore_entity_gen.dart';
+part 'm.g.dart';
+@FirestoreEntity()
+class M {
+  final int count;
+  final String? label;
+  const M({this.count = 0, this.label = 'x'});
+}
+''');
+    expect(
+      out,
+      contains("count: map['count'] == null ? 0 : (map['count'] as int)"),
+    );
+    expect(
+      out,
+      contains(
+        "label: map.containsKey('label') ? (map['label'] as String?) : 'x'",
+      ),
+    );
   });
 }

@@ -151,6 +151,8 @@ Rules for annotated classes:
 
 - The unnamed constructor must use **named parameters only**; each parameter
   needs a public field/getter with the same name.
+- Parameters with a default value (`this.count = 0`) use it when the key is
+  missing from the map (for non-nullable parameters, also when it is `null`).
 - Add `factory X.fromFirestore(Map<String, dynamic> map) => _$XFromFirestore(map);`.
   Nested entities (like `Author`) are read through their `fromFirestore` and
   written through their generated `toFirestore()`.

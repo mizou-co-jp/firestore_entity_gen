@@ -33,6 +33,8 @@ First stable release.
   (for example `last-login`) are renamed while keeping the original key.
 
 ### Added
+- `@FirestoreEntity` builder: constructor default values are used for
+  missing keys, and `Map<String, X>` values are converted like list elements.
 - CLI: `fromFirestore(map, {String? id})` factory on generated classes (the
   document ID is taken from `id`, falling back to `map['id']`). A document
   field that is itself named `id` is generated as `idField`, `--class-name` option,

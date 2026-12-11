@@ -68,7 +68,16 @@ class FirestoreEntityGenerator extends GeneratorForAnnotation<FirestoreEntity> {
       ..writeln('    $className(');
     for (final p in params) {
       final name = p.name!;
-      buffer.writeln("      $name: ${_fromFirestore("map['$name']", p.type)},");
+      var expr = _fromFirestore("map['$name']", p.type);
+      final defaultValue = p.defaultValueCode;
+      if (p.hasDefaultValue && defaultValue != null) {
+        // Fall back to the constructor's default when the key is missing
+        // (or, for non-nullable fields, null).
+        expr = _isNullable(p.type)
+            ? "map.containsKey('$name') ? ($expr) : $defaultValue"
+            : "map['$name'] == null ? $defaultValue : ($expr)";
+      }
+      buffer.writeln('      $name: $expr,');
     }
     buffer.writeln('    );');
     return buffer.toString();
