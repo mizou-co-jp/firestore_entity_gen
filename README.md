@@ -11,10 +11,11 @@ Typed Dart entity classes and Firestore map converters, generated two ways:
 | Types come from | sampling real documents in a collection | your field declarations |
 | Output | `<collection>.dart` + `<collection>.firestore.dart` | `<file>.g.dart` |
 
-Both produce the same API:
+Both produce a `fromFirestore` factory and a `toFirestore()` method:
 
 ```dart
-final user = User.fromFirestore({...snapshot.data()!, 'id': snapshot.id});
+final user = User.fromFirestore(snapshot.data()!, id: snapshot.id); // CLI
+final book = Book.fromFirestore({...snapshot.data()!, 'id': snapshot.id}); // annotation
 await ref.set(user.toFirestore());
 ```
 
@@ -65,8 +66,8 @@ class User {
 
   const User({required this.age, /* ... */ this.lastLogin, /* ... */});
 
-  factory User.fromFirestore(Map<String, dynamic> map) =>
-      _$UserFromFirestore(map);
+  factory User.fromFirestore(Map<String, dynamic> map, {String? id}) =>
+      _$UserFromFirestore(map, id);
 }
 ```
 
@@ -174,15 +175,27 @@ before writing it.
 
 ## The `id` field
 
-Firestore keeps the document ID outside the document data. Pass it in
-explicitly when reading:
+Firestore keeps the document ID outside the document data.
+
+**CLI-generated classes** take it as a named argument (falling back to
+`map['id']` when it is omitted):
 
 ```dart
-final user = User.fromFirestore({...snap.data()!, 'id': snap.id});
+final user = User.fromFirestore(snap.data()!, id: snap.id);
 ```
 
+If the documents also contain a field that is itself called `id`, the
+document ID still becomes `id` and that field is generated as `idField`
+(read from and written to the `id` key). `toFirestore()` then writes
+`idField` under `id` and leaves the document ID out. Otherwise
 `toFirestore()` includes `id`; remove it before writing if you do not want it
 stored in the document.
+
+**Annotated classes** read every field from the map, so add the ID to it:
+
+```dart
+final book = Book.fromFirestore({...snap.data()!, 'id': snap.id});
+```
 
 ## Example
 

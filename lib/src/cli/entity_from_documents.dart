@@ -46,15 +46,23 @@ Object? decodeFirestoreValue(Object? value) {
 /// Decodes a Firestore REST `Document` into a map of field values.
 ///
 /// The document ID (last segment of `name`) is stored under the `id` key.
+/// It takes priority over a field that is itself named `id`.
 Map<String, Object?> decodeFirestoreDocument(Map<String, dynamic> doc) {
-  final result = <String, Object?>{};
+  final result = decodeFirestoreFields(doc);
   final name = doc['name'];
   if (name is String && name.isNotEmpty) {
     result['id'] = name.split('/').last;
   }
-  final fields = doc['fields'] as Map<String, dynamic>? ?? const {};
-  fields.forEach((k, v) => result[k] = decodeFirestoreValue(v));
   return result;
+}
+
+/// Decodes only the `fields` of a Firestore REST `Document`.
+Map<String, Object?> decodeFirestoreFields(Map<String, dynamic> doc) {
+  final fields = doc['fields'] as Map<String, dynamic>? ?? const {};
+  return {
+    for (final MapEntry(:key, :value) in fields.entries)
+      key: decodeFirestoreValue(value),
+  };
 }
 
 /// The two Dart sources produced for one collection.
@@ -82,6 +90,11 @@ class GeneratedEntity {
 
 class _Field {
   _Field(this.key) : name = dartIdentifier(key);
+
+  /// The synthetic field holding the document ID.
+  _Field.documentId() : key = 'id', name = 'id', isDocumentId = true;
+
+  bool isDocumentId = false;
 
   final String key;
   String name;
@@ -217,7 +230,7 @@ GeneratedEntity generateEntity({
 
   final fields = <String, _Field>{};
   for (final doc in documents) {
-    final decoded = decodeFirestoreDocument(doc);
+    final decoded = decodeFirestoreFields(doc);
     for (final MapEntry(:key, :value) in decoded.entries) {
       final f = fields.putIfAbsent(key, () => _Field(key));
       f.present++;
@@ -229,14 +242,17 @@ GeneratedEntity generateEntity({
       }
     }
   }
-  fields.putIfAbsent(
-    'id',
-    () => _Field('id')
-      ..types.add('String')
-      ..present = documents.length,
-  );
+  // The document ID is always `id`. A field that is itself called `id` is
+  // kept as `idField` (still stored under the `id` key in Firestore).
+  final idField = fields['id']?..name = 'idField';
+  final documentId = _Field.documentId()
+    ..types.add('String')
+    ..present = documents.length;
 
-  final sorted = fields.values.toList()..sort((a, b) => a.key.compareTo(b.key));
+  final sorted = [
+    documentId,
+    ...fields.values.toList()..sort((a, b) => a.key.compareTo(b.key)),
+  ];
   _resolveNameClashes(sorted);
 
   String baseType(_Field f) => f.enumName ?? _merge(f.types);
@@ -249,7 +265,7 @@ GeneratedEntity generateEntity({
 
   if (emitEnums) {
     for (final f in sorted) {
-      if (f.key == 'id' || _merge(f.types) != 'String') continue;
+      if (f.isDocumentId || _merge(f.types) != 'String') continue;
       // Only fields whose values repeat look like a fixed set of options.
       if (f.strings.isEmpty || f.strings.length >= f.present) continue;
       if (f.strings.length > enumThreshold) continue;
@@ -293,12 +309,15 @@ GeneratedEntity generateEntity({
     ..writeln()
     ..writeln('  /// Creates a [$cls] from a Firestore document map.')
     ..writeln('  ///')
-    ..writeln("  /// Include the document ID under the `'id'` key, e.g.")
+    ..writeln('  /// Pass the document ID as [id], e.g.')
     ..writeln(
-      "  /// `$cls.fromFirestore({...snapshot.data()!, 'id': snapshot.id})`.",
+      '  /// `$cls.fromFirestore(snapshot.data()!, id: snapshot.id)`. Without',
     )
-    ..writeln('  factory $cls.fromFirestore(Map<String, dynamic> map) =>')
-    ..writeln('      _\$${cls}FromFirestore(map);')
+    ..writeln("  /// it, the ID is read from `map['id']`.")
+    ..writeln(
+      '  factory $cls.fromFirestore(Map<String, dynamic> map, {String? id}) =>',
+    )
+    ..writeln('      _\$${cls}FromFirestore(map, id);')
     ..writeln('}');
 
   final part = StringBuffer()
@@ -319,6 +338,8 @@ GeneratedEntity generateEntity({
     ..writeln('  /// Converts this object to a Firestore-compatible map.')
     ..writeln('  Map<String, dynamic> toFirestore() => <String, dynamic>{');
   for (final f in sorted) {
+    // The document ID is not document data when a real `id` field exists.
+    if (f.isDocumentId && idField != null) continue;
     final q = isNullable(f) ? '?' : '';
     final t = baseType(f);
     String expr;
@@ -339,8 +360,15 @@ GeneratedEntity generateEntity({
     ..writeln('  };')
     ..writeln('}')
     ..writeln()
-    ..writeln('$cls _\$${cls}FromFirestore(Map<String, dynamic> map) => $cls(');
+    ..writeln(
+      '$cls _\$${cls}FromFirestore(Map<String, dynamic> map, String? id) =>',
+    )
+    ..writeln('    $cls(');
   for (final f in sorted) {
+    if (f.isDocumentId) {
+      part.writeln("  id: id ?? map['id'] as String,");
+      continue;
+    }
     final src = "map['${_escape(f.key)}']";
     final nullable = isNullable(f);
     final t = baseType(f);
@@ -400,8 +428,13 @@ GeneratedEntity generateEntity({
 void _resolveNameClashes(List<_Field> sorted) {
   final used = <String>{};
   final ordered = [
-    ...sorted.where((f) => f.name == f.key),
-    ...sorted.where((f) => f.name != f.key),
+    ...sorted.where((f) => f.isDocumentId),
+    ...sorted.where(
+      (f) => !f.isDocumentId && (f.name == f.key || f.name == 'idField'),
+    ),
+    ...sorted.where(
+      (f) => !f.isDocumentId && f.name != f.key && f.name != 'idField',
+    ),
   ];
   for (final f in ordered) {
     final base = f.name;

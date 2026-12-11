@@ -33,7 +33,9 @@ First stable release.
   (for example `last-login`) are renamed while keeping the original key.
 
 ### Added
-- CLI: `fromFirestore` factory on generated classes, `--class-name` option,
+- CLI: `fromFirestore(map, {String? id})` factory on generated classes (the
+  document ID is taken from `id`, falling back to `map['id']`). A document
+  field that is itself named `id` is generated as `idField`, `--class-name` option,
   and support for `nullValue`, `referenceValue`, `bytesValue`,
   `geoPointValue` and nested maps/arrays.
 - `firestoreDateTime` runtime helper.

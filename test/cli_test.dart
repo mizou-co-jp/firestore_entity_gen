@@ -112,4 +112,22 @@ void main() {
     expect(g.partSource, contains("List<String?>.from(map['tags'] as List)"));
     expect(g.partSource, contains('(e as num?)?.toDouble()'));
   });
+
+  test('a document field named id becomes idField; the document ID wins', () {
+    final g = generateEntity(
+      collection: 'items',
+      documents: [
+        restDoc('items/doc1', {'id': 42}),
+      ],
+    );
+    expect(g.libSource, contains('final String id;'));
+    expect(g.libSource, contains('final int idField;'));
+    expect(g.partSource, contains("id: id ?? map['id'] as String"));
+    expect(g.partSource, contains("idField: map['id'] as int"));
+    expect(g.partSource, contains("'id': idField"));
+    expect(
+      decodeFirestoreDocument(restDoc('items/doc1', {'id': 42}))['id'],
+      'doc1',
+    );
+  });
 }

@@ -9,10 +9,10 @@ part 'users.firestore.dart';
 ///
 /// [id] holds the Firestore document ID.
 class User {
+  final String id;
   final int age;
   final DateTime createdAt;
   final String displayName;
-  final String id;
 
   /// Firestore field `last-login`.
   final DateTime? lastLogin;
@@ -23,10 +23,10 @@ class User {
 
   /// Creates a [User].
   const User({
+    required this.id,
     required this.age,
     required this.createdAt,
     required this.displayName,
-    required this.id,
     this.lastLogin,
     required this.plan,
     required this.profile,
@@ -36,8 +36,9 @@ class User {
 
   /// Creates a [User] from a Firestore document map.
   ///
-  /// Include the document ID under the `'id'` key, e.g.
-  /// `User.fromFirestore({...snapshot.data()!, 'id': snapshot.id})`.
-  factory User.fromFirestore(Map<String, dynamic> map) =>
-      _$UserFromFirestore(map);
+  /// Pass the document ID as [id], e.g.
+  /// `User.fromFirestore(snapshot.data()!, id: snapshot.id)`. Without
+  /// it, the ID is read from `map['id']`.
+  factory User.fromFirestore(Map<String, dynamic> map, {String? id}) =>
+      _$UserFromFirestore(map, id);
 }
