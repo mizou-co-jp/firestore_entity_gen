@@ -1,24 +1,32 @@
 name: firestore_entity_gen
-description: A source_gen-based generator to produce structured Firestore entity mappers for Flutter/Dart.
-version: 0.0.2+2-pre
+description: >-
+  Generate typed Dart entity classes and Firestore map converters, either from
+  live Firestore documents (CLI) or from @FirestoreEntity-annotated classes
+  (build_runner).
+version: 0.1.0
+repository: https://github.com/mizou-co-jp/firestore_entity_gen
+issue_tracker: https://github.com/mizou-co-jp/firestore_entity_gen/issues
+topics:
+  - firestore
+  - firebase
+  - codegen
+  - build-runner
+  - serialization
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
+  sdk: ^3.9.0
 
 dependencies:
-  meta: ^1.7.0
-  http: ^1.5.0
-  args: ^2.4.0
-  build: ^2.4.1
-  source_gen: ^1.2.2
-  analyzer: ^5.12.0
-  dart_style: ^2.2.0
+  analyzer: ">=8.0.0 <15.0.0"
+  args: ^2.7.0
+  build: ">=3.0.0 <6.0.0"
+  source_gen: ">=4.0.0 <5.0.0"
 
 dev_dependencies:
-  build_runner: ^2.4.0
-  test: ^1.21.0
-  
-repository: https://github.com/mizou-co-jp/firestore_entity_gen
+  build_runner: ^2.10.0
+  build_test: ">=3.0.0 <5.0.0"
+  lints: ^6.0.0
+  test: ^1.26.0
 
-
-# builder configuration is provided in build.yaml
+executables:
+  gen_from_firestore:

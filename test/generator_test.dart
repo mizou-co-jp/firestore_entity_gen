@@ -1,0 +1,107 @@
+import 'dart:io';
+
+import 'package:build/build.dart' show BuilderOptions;
+import 'package:build_test/build_test.dart';
+import 'package:firestore_entity_gen/builder.dart';
+import 'package:test/test.dart';
+
+const _input = r'''
+import 'package:firestore_entity_gen/firestore_entity_gen.dart';
+
+part 'user.g.dart';
+
+enum Role { admin, member }
+
+@FirestoreEntity(collection: 'users')
+class Address {
+  final String city;
+  Address({required this.city});
+  factory Address.fromFirestore(Map<String, dynamic> map) =>
+      _$AddressFromFirestore(map);
+}
+
+@FirestoreEntity(collection: 'users')
+class User {
+  final String id;
+  final int age;
+  final double score;
+  final bool? active;
+  final Role role;
+  final DateTime createdAt;
+  final DateTime? deletedAt;
+  final List<String> tags;
+  final List<Address>? addresses;
+  final Map<String, dynamic> extra;
+  final Address home;
+
+  User({
+    required this.id,
+    required this.age,
+    required this.score,
+    this.active,
+    required this.role,
+    required this.createdAt,
+    this.deletedAt,
+    required this.tags,
+    this.addresses,
+    required this.extra,
+    required this.home,
+  });
+}
+''';
+
+Future<TestBuilderResult> _build(
+  String path,
+  String source, {
+  void Function(String)? onLog,
+  Map<String, Object>? outputs,
+}) async {
+  final readerWriter = TestReaderWriter(rootPackage: 'a');
+  await readerWriter.testing.loadIsolateSources();
+  return testBuilder(
+    firestoreEntityBuilder(BuilderOptions.empty),
+    {'a|lib/$path': source},
+    rootPackage: 'a',
+    readerWriter: readerWriter,
+    outputs: outputs,
+    onLog: onLog == null ? null : (r) => onLog(r.message),
+  );
+}
+
+void main() {
+  test('generates converters matching the golden file', () async {
+    final golden = File('test/goldens/user.g.part');
+    late String actual;
+    await _build(
+      'user.dart',
+      _input,
+      outputs: {
+        'a|lib/user.firestore_entity_gen.g.part': decodedMatches(
+          predicate<String>((s) {
+            actual = s;
+            return true;
+          }),
+        ),
+      },
+    );
+    if (Platform.environment['UPDATE_GOLDENS'] == '1') {
+      golden.writeAsStringSync(actual);
+    }
+    expect(actual, golden.readAsStringSync());
+  });
+
+  test('rejects annotations on non-class elements', () async {
+    final logs = <String>[];
+    await _build(
+      'bad.dart',
+      '''
+import 'package:firestore_entity_gen/firestore_entity_gen.dart';
+part 'bad.g.dart';
+@FirestoreEntity()
+const notAClass = 1;
+''',
+      onLog: logs.add,
+    );
+    expect(logs.join('\n'), contains('can only be applied to classes'));
+  });
+}

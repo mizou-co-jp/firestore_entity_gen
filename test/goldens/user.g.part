@@ -1,0 +1,50 @@
+// **************************************************************************
+// FirestoreEntityGenerator
+// **************************************************************************
+
+extension AddressFirestoreExtension on Address {
+  /// Converts this object to a Firestore-compatible map.
+  Map<String, dynamic> toFirestore() => <String, dynamic>{'city': city};
+}
+
+Address _$AddressFromFirestore(Map<String, dynamic> map) =>
+    Address(city: map['city'] as String);
+
+extension UserFirestoreExtension on User {
+  /// Converts this object to a Firestore-compatible map.
+  Map<String, dynamic> toFirestore() => <String, dynamic>{
+    'id': id,
+    'age': age,
+    'score': score,
+    'active': active,
+    'role': role.name,
+    'createdAt': createdAt.toIso8601String(),
+    'deletedAt': deletedAt?.toIso8601String(),
+    'tags': tags,
+    'addresses': addresses?.map((e) => e.toFirestore()).toList(),
+    'extra': extra,
+    'home': home.toFirestore(),
+  };
+}
+
+User _$UserFromFirestore(Map<String, dynamic> map) => User(
+  id: map['id'] as String,
+  age: map['age'] as int,
+  score: (map['score'] as num).toDouble(),
+  active: map['active'] as bool?,
+  role: Role.values.byName(map['role'] as String),
+  createdAt: firestoreDateTime(map['createdAt']),
+  deletedAt: map['deletedAt'] == null
+      ? null
+      : firestoreDateTime(map['deletedAt']),
+  tags: (map['tags'] as List).map<String>((e) => e as String).toList(),
+  addresses: map['addresses'] == null
+      ? null
+      : (map['addresses'] as List)
+            .map<Address>(
+              (e) => Address.fromFirestore(Map<String, dynamic>.from(e as Map)),
+            )
+            .toList(),
+  extra: Map<String, dynamic>.from(map['extra'] as Map),
+  home: Address.fromFirestore(Map<String, dynamic>.from(map['home'] as Map)),
+);

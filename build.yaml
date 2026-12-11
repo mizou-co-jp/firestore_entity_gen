@@ -2,7 +2,7 @@ builders:
   firestore_entity_gen:
     import: "package:firestore_entity_gen/builder.dart"
     builder_factories: ["firestoreEntityBuilder"]
-    build_extensions: {".dart": [".g.dart"]}
+    build_extensions: {".dart": [".firestore_entity_gen.g.part"]}
     auto_apply: dependents
-    build_to: source
-    runs_before: ["source_gen|combining_builder"]
+    build_to: cache
+    applies_builders: ["source_gen:combining_builder"]
