@@ -6,6 +6,7 @@
 - 版は `0.1.0`（pubspec・CHANGELOG とも）。**pub.dev へはまだ出していない。タグも打っていない**
 - pana（pub.dev の採点）: **120 → 160 / 160**（記録は `.agent-logs/pana_before.txt` / `pana_after.txt`。git 管理外）
 - `dart pub publish --dry-run`: **警告 0 件**
+- `.github/` が `.gitignore` で除外されていたので外した（workflow が push されていなかった）
 - `dart analyze` 0 件、テスト 5 本（本体）+ 2 本（example）すべて通過
 - 依存の下限は `dart pub downgrade` で実測して決めた（analyzer 9.0.0 / build 4.0.3 / source_gen 4.1.1 / dart_style 3.1.3 で解析・テストが通る）
 - 道具は fvm の Flutter 3.47.1（Dart 3.13.1）。`export PATH="$HOME/fvm/versions/3.47.1/bin:$PATH"` してから `dart ...`
@@ -27,7 +28,7 @@
 5. 保存
 
 ## 配布に残る作業（親／利用者）
-1. CI（`.github/workflows/ci.yml`。解析とテストの自動検査）が dev で緑になるのを確かめる
+1. ~~CI が緑になるか~~ → 2026-12-12 に dev で緑を確認済み（Dart 3.9.0 と stable の両方）
 2. `/code-review` を回す
 3. `dev` → `main` へ合流（既定ブランチ。README のバッジ・画像は main を見ている）
 4. 上の pub.dev 設定
