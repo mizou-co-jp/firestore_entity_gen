@@ -7,9 +7,22 @@
 - pana（pub.dev の採点）: **120 → 160 / 160**（記録は `.agent-logs/pana_before.txt` / `pana_after.txt`。git 管理外）
 - `dart pub publish --dry-run`: **警告 0 件**
 - `.github/` が `.gitignore` で除外されていたので外した（workflow が push されていなかった）
-- `dart analyze` 0 件、テスト 5 本（本体）+ 2 本（example）すべて通過
-- 依存の下限は `dart pub downgrade` で実測して決めた（analyzer 9.0.0 / build 4.0.3 / source_gen 4.1.1 / dart_style 3.1.3 で解析・テストが通る）
+- `dart analyze --fatal-infos` 0 件、テスト 12 本（本体）+ 2 本（example）すべて通過
+- 依存の下限は `dart pub downgrade` で実測して決めた（analyzer 9.0.0 / build 4.0.3 / source_gen 4.1.1 / dart_style 3.1.3 / args 2.7.0 で解析・テストが通る）。
+  **CI の `downgrade` ジョブで毎回確かめる**（SDK 3.9.0）。古い `test` は読み込みで落ちるので、テストの道具だけ
+  `dart pub upgrade --unlock-transitive test frontend_server_client` で最新に戻している（本体の依存は下限のまま）
 - 道具は fvm の Flutter 3.47.1（Dart 3.13.1）。`export PATH="$HOME/fvm/versions/3.47.1/bin:$PATH"` してから `dart ...`
+
+## コードレビュー指摘 8 件の対応（2026-12-12）
+1. `--enum`: 値が name / index / hashCode / toString / runtimeType / noSuchMethod なら enum にしない
+2. Dart 名の衝突（`created_at` と `createdAt` など）は後の方に 2, 3… を付ける。snake_case は camelCase にする
+3. 配列に null が混ざると `List<T?>`。読み込みも合わせた
+4. 文書に `id` 項目があれば、ドキュメント ID が `id`、文書側は `idField`（キーは `id` のまま）。
+   CLI の `fromFirestore(map, {String? id})` に ID を渡す形にした。README に記載
+5. `-c users/u1/posts` はファイル名・クラス名を最後の段 `posts` から作る（REST の URL はパス全体）
+6. build_runner: 既定値付き引数はキーが無ければ既定値（非 null なら null のときも）
+7. build_runner: `Map<String, X>` の値も変換する
+8. CI に下限ジョブ（上記）。下限は上げずに通った
 
 ## 0.1.0 で壊す変更（CHANGELOG に英語で記載済み）
 1. Dart 3.9 以上が必須。analyzer / build / source_gen を現行版へ
