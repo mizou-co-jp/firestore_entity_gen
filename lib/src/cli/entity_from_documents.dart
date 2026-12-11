@@ -163,7 +163,8 @@ String _typeOf(Object v) {
       for (final e in v)
         if (e != null) _typeOf(e),
     });
-    return 'List<$element>';
+    final hasNull = v.contains(null) && element != 'dynamic';
+    return 'List<$element${hasNull ? '?' : ''}>';
   }
   return 'dynamic';
 }
@@ -182,7 +183,14 @@ String _merge(Set<String> input) {
   if (types.length == 2 && types.containsAll(['int', 'double'])) {
     return 'double';
   }
-  if (types.every((t) => t.startsWith('List<'))) return 'List<dynamic>';
+  if (types.every((t) => t.startsWith('List<'))) {
+    // `List<int>` and `List<int?>` merge to `List<int?>`.
+    final elements = {
+      for (final t in types) t.substring(5, t.length - 1).replaceAll('?', ''),
+    };
+    if (elements.length == 1) return 'List<${elements.single}?>';
+    return 'List<dynamic>';
+  }
   return 'dynamic';
 }
 
@@ -320,6 +328,8 @@ GeneratedEntity generateEntity({
       expr = '${f.name}$q.toIso8601String()';
     } else if (t == 'List<DateTime>') {
       expr = '${f.name}$q.map((e) => e.toIso8601String()).toList()';
+    } else if (t == 'List<DateTime?>') {
+      expr = '${f.name}$q.map((e) => e?.toIso8601String()).toList()';
     } else {
       expr = f.name;
     }
@@ -353,6 +363,15 @@ GeneratedEntity generateEntity({
       expr = wrap('($src as List).map(firestoreDateTime).toList()');
     } else if (t == 'List<double>') {
       expr = wrap('($src as List).map((e) => (e as num).toDouble()).toList()');
+    } else if (t == 'List<DateTime?>') {
+      expr = wrap(
+        '($src as List).map((e) => e == null ? null : firestoreDateTime(e))'
+        '.toList()',
+      );
+    } else if (t == 'List<double?>') {
+      expr = wrap(
+        '($src as List).map((e) => (e as num?)?.toDouble()).toList()',
+      );
     } else if (t.startsWith('List<')) {
       final arg = t.substring(5, t.length - 1);
       expr = wrap('$t.from($src as List)');

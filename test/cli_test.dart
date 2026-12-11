@@ -92,4 +92,24 @@ void main() {
     expect(g.partSource, contains("createdAt2: map['created_at']"));
     expect(g.partSource, contains("count2: map['_count']"));
   });
+
+  test('arrays containing null get nullable element types', () {
+    final g = generateEntity(
+      collection: 'items',
+      documents: [
+        restDoc('items/1', {
+          'tags': ['a', null],
+          'scores': [1.5, null],
+        }),
+        restDoc('items/2', {
+          'tags': ['b'],
+          'scores': [2.5],
+        }),
+      ],
+    );
+    expect(g.libSource, contains('final List<String?> tags;'));
+    expect(g.libSource, contains('final List<double?> scores;'));
+    expect(g.partSource, contains("List<String?>.from(map['tags'] as List)"));
+    expect(g.partSource, contains('(e as num?)?.toDouble()'));
+  });
 }
