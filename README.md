@@ -1,151 +1,195 @@
 # firestore_entity_gen
-![](https://raw.githubusercontent.com/mizou-co-jp/firestore_entity_gen/refs/heads/main/image/firestore.png)
------------ 👇　Gen -----------
-![](https://github.com/mizou-co-jp/firestore_entity_gen/blob/main/image/entity.png?raw=true)
 
+[![pub package](https://img.shields.io/pub/v/firestore_entity_gen.svg)](https://pub.dev/packages/firestore_entity_gen)
+[![CI](https://github.com/mizou-co-jp/firestore_entity_gen/actions/workflows/ci.yml/badge.svg)](https://github.com/mizou-co-jp/firestore_entity_gen/actions/workflows/ci.yml)
 
-Key points (must read)
-- Users normally do not write model classes by hand. The intended workflow is to use bin/gen_from_firestore.dart to infer types from Firestore (REST) and auto-generate them.
-- The library-side @FirestoreEntity (source_gen) support is an auxiliary feature. The recommended workflow is generation via the CLI.
+Typed Dart entity classes and Firestore map converters, generated two ways:
 
-Quickstart (gcloud-based)
+| | **CLI** (`gen_from_firestore`) | **Annotation** (`@FirestoreEntity` + `build_runner`) |
+|---|---|---|
+| You write | nothing | the class |
+| Types come from | sampling real documents in a collection | your field declarations |
+| Output | `<collection>.dart` + `<collection>.firestore.dart` | `<file>.g.dart` |
 
-1) Get dependencies
+Both produce the same API:
 
-```bash
-fvm dart pub get
+```dart
+final user = User.fromFirestore({...snapshot.data()!, 'id': snapshot.id});
+await ref.set(user.toFirestore());
 ```
 
-2) Prepare and authenticate gcloud
+The package has no dependency on `cloud_firestore`, so it works with any
+Firestore client (FlutterFire, the REST API, `firedart`, ...).
 
-Example using Homebrew on macOS:
+## Installation
 
-```bash
-brew install --cask gcloud
+```sh
+dart pub add firestore_entity_gen
+# Only needed for the @FirestoreEntity workflow:
+dart pub add dev:build_runner
 ```
 
-Initialize gcloud (choose account and project):
+## Workflow 1: generate classes from a collection (CLI)
 
-```bash
-gcloud init
-```
+The CLI reads documents through the Firestore REST API using a token from the
+[Google Cloud CLI](https://cloud.google.com/sdk/docs/install):
 
-Issue Application Default Credentials (token used by the CLI):
-
-```bash
+```sh
 gcloud auth application-default login
+# optional: gcloud auth application-default set-quota-project <PROJECT_ID>
+
+dart run firestore_entity_gen:gen_from_firestore \
+  -p <PROJECT_ID> -c users -o lib/models
 ```
 
-If needed, set a quota project:
+This writes `lib/models/users.dart` and `lib/models/users.firestore.dart`:
 
-```bash
-gcloud auth application-default set-quota-project [YOUR_PROJECT_ID]
+```dart
+// lib/models/users.dart
+import 'package:firestore_entity_gen/firestore_entity_gen.dart';
+
+part 'users.firestore.dart';
+
+/// Entity for documents in the `users` collection.
+class User {
+  final int age;
+  final DateTime createdAt;
+  final String displayName;
+  final String id;
+
+  /// Firestore field `last-login`.
+  final DateTime? lastLogin;
+  final UserPlan plan; // with --enum
+  final double score;
+  final List<String> tags;
+
+  const User({required this.age, /* ... */ this.lastLogin, /* ... */});
+
+  factory User.fromFirestore(Map<String, dynamic> map) =>
+      _$UserFromFirestore(map);
+}
 ```
 
-Verify token retrieval to confirm everything works:
+How types are inferred:
 
-```bash
-gcloud auth application-default print-access-token
+- Each field's type is merged across the sampled documents (`int` + `double`
+  becomes `double`; anything else that disagrees becomes `dynamic`).
+- A field that is missing or `null` in any document becomes nullable.
+- `timestampValue` becomes `DateTime`; maps become `Map<String, dynamic>`.
+- `id` (the document ID) is always added.
+- Keys that are not valid Dart identifiers are renamed (`last-login` →
+  `lastLogin`) while the original key is used in the map.
+
+Options (`--help` shows all):
+
+| Option | Default | Description |
+|---|---|---|
+| `-p, --project` | | GCP project id (required for REST) |
+| `-c, --collection` | | Collection id (required) |
+| `-d, --database` | `(default)` | Firestore database id |
+| `-o, --out` | `lib/generated` | Output directory |
+| `--class-name` | singular of collection | Name of the generated class |
+| `--max-docs` | `1000` | Max documents to sample |
+| `--enum` | off | Turn `String` fields with a few repeating values into enums |
+| `--enum-threshold` | `20` | Max distinct values for `--enum` |
+| `-j, --json-file` | | Read an array of Firestore REST documents from a file instead of calling the API |
+| `--service-account` | | Service account JSON passed to gcloud |
+
+The generated files are meant to be regenerated, not edited.
+
+## Workflow 2: annotate your own classes (`build_runner`)
+
+```dart
+import 'package:firestore_entity_gen/firestore_entity_gen.dart';
+
+part 'book.g.dart';
+
+enum BookFormat { paperback, hardcover, ebook }
+
+@FirestoreEntity()
+class Author {
+  final String name;
+  const Author({required this.name});
+  factory Author.fromFirestore(Map<String, dynamic> map) =>
+      _$AuthorFromFirestore(map);
+}
+
+@FirestoreEntity(collection: 'books')
+class Book {
+  final String id;
+  final String title;
+  final double price;
+  final BookFormat format;
+  final DateTime publishedAt;
+  final List<Author> authors;
+  final String? subtitle;
+
+  const Book({
+    required this.id,
+    required this.title,
+    required this.price,
+    required this.format,
+    required this.publishedAt,
+    required this.authors,
+    this.subtitle,
+  });
+
+  factory Book.fromFirestore(Map<String, dynamic> map) =>
+      _$BookFromFirestore(map);
+}
 ```
 
-If a token is shown you can use the CLI to generate code:
-
-```bash
-# In your project directory
-fvm dart pub add firestore_entity_gen
-fvm dart run firestore_entity_gen:gen_from_firestore -p [YOUR_PROJECT_ID] -c [Collection name] -o [output base e.g.: example/lib/generated]
+```sh
+dart run build_runner build
 ```
 
-Notes (for developers)
-- If a developer checks out the repository and wants to run it directly, call the script from the repo root pointing to bin:
+Rules for annotated classes:
 
-```bash
-# From the repository root
-fvm dart run bin/gen_from_firestore.dart -p YOUR_PROJECT_ID -c Collection -o example/lib/generated
+- The unnamed constructor must use **named parameters only**; each parameter
+  needs a public field/getter with the same name.
+- Add `factory X.fromFirestore(Map<String, dynamic> map) => _$XFromFirestore(map);`.
+  Nested entities (like `Author`) are read through their `fromFirestore` and
+  written through their generated `toFirestore()`.
+
+## Supported types
+
+| Dart type | Written as | Read from |
+|---|---|---|
+| `String`, `int`, `bool`, `num` | as is | same type |
+| `double` | as is | any `num` (Firestore may return an `int`) |
+| `DateTime` | ISO-8601 string | `Timestamp`, ISO string, `DateTime` or epoch ms |
+| enums | `.name` | name string |
+| `Map<String, dynamic>` | as is | any `Map` |
+| `List<T>` | elements converted | elements converted |
+| nested `@FirestoreEntity` class | `toFirestore()` | `fromFirestore()` |
+
+All of them may be nullable.
+
+`DateTime` is written as a string so that the package does not depend on
+`cloud_firestore`. If you need a Firestore `Timestamp`, convert the value
+before writing it.
+
+## The `id` field
+
+Firestore keeps the document ID outside the document data. Pass it in
+explicitly when reading:
+
+```dart
+final user = User.fromFirestore({...snap.data()!, 'id': snap.id});
 ```
 
-Note: If gcloud auth application-default login fails, check network connectivity, gcloud version, and existing authentication state (gcloud auth list).
+`toFirestore()` includes `id`; remove it before writing if you do not want it
+stored in the document.
+
+## Example
+
+See [`example/`](example) for a runnable package that uses both workflows and
+round-trip tests.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
 ---
 
-About the id field
-
-- Generated classes include an id field. This represents the Firestore document ID (extracted from the REST response's name field).
-- The CLI parses the name field from each Firestore REST document, extracts the id, and injects an id key into the parsed map at generation time. Therefore the generated _$ClassFromFirestore and utilities can refer to map['id'].
-- If you manually construct a map and pass it to a fromFirestore-equivalent function, always include the id key (for example: {'id': '<docId>', 'name': '...'}) .
-
----
-
-要点（必読）
-- 利用者は通常モデルクラスを手で書きません。`bin/gen_from_firestore.dart` を使い、Firestore（REST）から型推論して自動生成するワークフローを想定しています。
-- ライブラリ側の `@FirestoreEntity`（source_gen）サポートは補助機能です。推奨ワークフローは CLI による生成です。
-
-クイックスタート (gcloud ベース)
-
-1) 依存を取得
-
-```bash
-fvm dart pub get
-```
-
-2) gcloud の準備と認証
-
-macOS では Homebrew を使った例:
-
-```bash
-brew install --cask gcloud
-```
-
-gcloud 初期化 (アカウントとプロジェクトを選択):
-
-```bash
-gcloud init
-```
-
-Application Default Credentials を発行 (CLI が利用するトークン):
-
-```bash
-gcloud auth application-default login
-```
-
-必要に応じてクォータプロジェクトを設定:
-
-```bash
-gcloud auth application-default set-quota-project [YOUR_PROJECT_ID]
-```
-
-トークン取得を確認して動作を検証:
-
-```bash
-gcloud auth application-default print-access-token
-```
-
-トークンが表示されれば CLI を使って生成できます:
-
-```bash
-# プロジェクトディレクトリで
-fvm dart pub add firestore_entity_gen
-fvm dart run firestore_entity_gen:gen_from_firestore -p [YOUR_PROJECT_ID] -c [Collection name] -o [出力バス 例：example/lib/generated]
-```
-
-備考（開発者向け）
-- 開発者がリポジトリをチェックアウトして直接実行する場合は、ルートから bin を指定して呼べます:
-
-```bash
-# リポジトリのルートで
-fvm dart run bin/gen_from_firestore.dart -p YOUR_PROJECT_ID -c Collection -o example/lib/generated
-```
-
-注: `gcloud auth application-default login` が失敗する場合は、ネットワークや gcloud のバージョン、既存の認証状態（`gcloud auth list`）を確認してください。
-
----
-
-### `id` フィールドについて
-
-- 生成されるクラスには `id` フィールドが含まれます。これは Firestore のドキュメントID（REST レスポンスの `name` フィールドから抽出）を表します。
-- CLI は Firestore REST の各ドキュメントから `name` をパースして `id` を抽出し、生成時にパース済みマップへ `id` キーを注入します。したがって、生成された `_$ClassFromFirestore` やユーティリティは `map['id']` を参照できます。
-- 手動でマップを作成して `fromFirestore` 相当の関数に渡す場合は、必ず `id` キーを含めてください（例: `{'id': '<docId>', 'name': '...'}`）。
-
----
-
-[<img src="https://raw.githubusercontent.com/mizou-co-jp/firestore_entity_gen/refs/heads/main/image/snapshot-bmc-button.png" alt="Buy me a coffee">](https://buymeacoffee.com/sogablog)
+[<img src="https://raw.githubusercontent.com/mizou-co-jp/firestore_entity_gen/refs/heads/main/image/snapshot-bmc-button.png" alt="Buy me a coffee" width="160">](https://buymeacoffee.com/sogablog)

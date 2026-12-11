@@ -1,0 +1,15 @@
+# Files not shipped to pub.dev
+.agent-logs/
+.fvm/
+.fvmrc
+.vscode/
+.github/
+image/
+HANDOFF.md
+example/.dart_tool/
+example/.fvmrc
+example/.vscode/
+.dart_tool/
+build/
+pubspec.lock
+.DS_Store
