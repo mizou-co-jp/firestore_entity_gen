@@ -84,7 +84,7 @@ class _Field {
   _Field(this.key) : name = dartIdentifier(key);
 
   final String key;
-  final String name;
+  String name;
   final Set<String> types = {};
   int present = 0;
   bool sawNull = false;
@@ -115,7 +115,9 @@ final _identRe = RegExp(r'^[A-Za-z_$][A-Za-z0-9_$]*$');
 /// identifier (lowerCamelCase for keys that need rewriting).
 String dartIdentifier(String key) {
   var name = key;
-  if (!_identRe.hasMatch(name)) {
+  // snake_case keys become lowerCamelCase too (`created_at` -> `createdAt`).
+  if (!_identRe.hasMatch(name) ||
+      key.replaceFirst(RegExp('^_+'), '').contains('_')) {
     final parts = key
         .split(RegExp(r'[^A-Za-z0-9]+'))
         .where((p) => p.isNotEmpty);
@@ -227,6 +229,7 @@ GeneratedEntity generateEntity({
   );
 
   final sorted = fields.values.toList()..sort((a, b) => a.key.compareTo(b.key));
+  _resolveNameClashes(sorted);
 
   String baseType(_Field f) => f.enumName ?? _merge(f.types);
   bool isNullable(_Field f) {
@@ -370,6 +373,24 @@ GeneratedEntity generateEntity({
     libSource: formatter.format(lib.toString()),
     partSource: formatter.format(part.toString()),
   );
+}
+
+/// Makes Dart names unique when several keys map to the same identifier
+/// (`created_at` and `createdAt`). Keys that are already valid names keep
+/// them; the others get `2`, `3`, ... appended.
+void _resolveNameClashes(List<_Field> sorted) {
+  final used = <String>{};
+  final ordered = [
+    ...sorted.where((f) => f.name == f.key),
+    ...sorted.where((f) => f.name != f.key),
+  ];
+  for (final f in ordered) {
+    final base = f.name;
+    var n = 2;
+    while (!used.add(f.name)) {
+      f.name = '$base${n++}';
+    }
+  }
 }
 
 String _escape(String s) =>

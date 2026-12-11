@@ -74,4 +74,22 @@ void main() {
     expect(g.libSource, contains('final String kind;'));
     expect(g.libSource, contains('final ItemSize size;'));
   });
+
+  test('numbers Dart names when keys collide', () {
+    final g = generateEntity(
+      collection: 'items',
+      documents: [
+        restDoc('items/1', {
+          'created_at': 'a',
+          'createdAt': 'b',
+          '_count': 1,
+          'count': 2,
+        }),
+      ],
+    );
+    expect(g.libSource, contains('final String createdAt;'));
+    expect(g.libSource, contains('final String createdAt2;'));
+    expect(g.partSource, contains("createdAt2: map['created_at']"));
+    expect(g.partSource, contains("count2: map['_count']"));
+  });
 }

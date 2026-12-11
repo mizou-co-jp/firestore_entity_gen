@@ -77,8 +77,11 @@ How types are inferred:
 - A field that is missing or `null` in any document becomes nullable.
 - `timestampValue` becomes `DateTime`; maps become `Map<String, dynamic>`.
 - `id` (the document ID) is always added.
-- Keys that are not valid Dart identifiers are renamed (`last-login` →
-  `lastLogin`) while the original key is used in the map.
+- Keys that are not valid Dart identifiers, and snake_case keys, are renamed
+  to lowerCamelCase (`last-login` → `lastLogin`, `created_at` → `createdAt`)
+  while the original key is used in the map. If two keys end up with the same
+  name, the key that was already a valid name keeps it and the other gets a
+  number (`createdAt`, `createdAt2`).
 
 Options (`--help` shows all):
 
