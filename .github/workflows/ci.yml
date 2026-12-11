@@ -29,3 +29,18 @@ jobs:
           dart analyze --fatal-infos
           dart test
       - run: dart pub publish --dry-run
+
+  # Resolves every dependency to the lowest version allowed by pubspec.yaml,
+  # so the lower bounds stay honest.
+  downgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.9.0'
+      - run: dart pub downgrade
+      - name: Show resolved lower bounds
+        run: dart pub deps --style=compact --no-dev | grep -E '^- (analyzer|build|source_gen|dart_style|args) '
+      - run: dart analyze --fatal-warnings
+      - run: dart test
