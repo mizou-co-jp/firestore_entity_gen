@@ -103,7 +103,9 @@ class FirestoreEntityGenerator extends GeneratorForAnnotation<FirestoreEntity> {
       t.isDartCoreNum ||
       t.isDartCoreBool ||
       t.isDartCoreObject ||
-      t.isDartCoreMap;
+      (t is InterfaceType &&
+          t.isDartCoreMap &&
+          _isPassThrough(t.typeArguments.last));
 
   /// Expression converting [expr] (of type [t]) to a Firestore value.
   String _toFirestore(String expr, DartType t) {
@@ -115,6 +117,10 @@ class FirestoreEntityGenerator extends GeneratorForAnnotation<FirestoreEntity> {
       final arg = t.typeArguments.first;
       if (_isPassThrough(arg)) return expr;
       return '$expr$q.map((e) => ${_toFirestore('e', arg)}).toList()';
+    }
+    if (t is InterfaceType && t.isDartCoreMap) {
+      final arg = t.typeArguments.last;
+      return '$expr$q.map((k, v) => MapEntry(k, ${_toFirestore('v', arg)}))';
     }
     // Nested entity: relies on its generated `toFirestore()` extension.
     return '$expr$q.toFirestore()';
@@ -145,7 +151,15 @@ class FirestoreEntityGenerator extends GeneratorForAnnotation<FirestoreEntity> {
     }
     if (_isDateTime(t)) return wrap('firestoreDateTime($src)');
     if (t is InterfaceType && t.isDartCoreMap) {
-      return wrap('Map<String, dynamic>.from($src as Map)');
+      final arg = t.typeArguments.last;
+      if (arg is DynamicType) {
+        return wrap('Map<String, dynamic>.from($src as Map)');
+      }
+      final argName = arg.getDisplayString();
+      return wrap(
+        '($src as Map).map<String, $argName>('
+        '(k, v) => MapEntry(k as String, ${_fromFirestore('v', arg)}))',
+      );
     }
     if (t is InterfaceType && t.isDartCoreList) {
       final arg = t.typeArguments.first;

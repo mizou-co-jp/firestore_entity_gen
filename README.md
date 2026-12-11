@@ -167,6 +167,7 @@ Rules for annotated classes:
 | enums | `.name` | name string |
 | `Map<String, dynamic>` | as is | any `Map` |
 | `List<T>` | elements converted | elements converted |
+| `Map<String, T>` | values converted | values converted |
 | nested `@FirestoreEntity` class | `toFirestore()` | `fromFirestore()` |
 
 All of them may be nullable.

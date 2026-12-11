@@ -141,4 +141,27 @@ class M {
       ),
     );
   });
+
+  test('converts Map<String, X> values like list elements', () async {
+    final out = await _generate('''
+import 'package:firestore_entity_gen/firestore_entity_gen.dart';
+part 'm.g.dart';
+enum Level { low, high }
+@FirestoreEntity()
+class M {
+  final Map<String, Level> levels;
+  final Map<String, double>? weights;
+  const M({required this.levels, this.weights});
+}
+''');
+    expect(
+      out,
+      contains("'levels': levels.map((k, v) => MapEntry(k, v.name))"),
+    );
+    expect(
+      out,
+      contains("MapEntry(k as String, Level.values.byName(v as String))"),
+    );
+    expect(out, contains('MapEntry(k as String, (v as num).toDouble())'));
+  });
 }
