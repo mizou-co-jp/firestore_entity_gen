@@ -4,6 +4,25 @@ import 'dart:io';
 import 'package:firestore_entity_gen/src/cli/entity_from_documents.dart';
 import 'package:test/test.dart';
 
+/// Builds a Firestore REST document from plain Dart values.
+Map<String, dynamic> restDoc(String path, Map<String, Object?> fields) {
+  Map<String, dynamic> encode(Object? v) => switch (v) {
+    null => {'nullValue': null},
+    String s => {'stringValue': s},
+    bool b => {'booleanValue': b},
+    int i => {'integerValue': '$i'},
+    double d => {'doubleValue': d},
+    List l => {
+      'arrayValue': {'values': l.map(encode).toList()},
+    },
+    _ => throw ArgumentError(v),
+  };
+  return {
+    'name': 'projects/p/databases/(default)/documents/$path',
+    'fields': {for (final e in fields.entries) e.key: encode(e.value)},
+  };
+}
+
 void main() {
   final docs =
       (jsonDecode(File('test/fixtures/users.json').readAsStringSync()) as List)
@@ -41,5 +60,18 @@ void main() {
     expect(dartIdentifier('class'), 'class_');
     expect(dartIdentifier('1st'), 'f1st');
     expect(dartIdentifier('_private'), 'private');
+  });
+
+  test('--enum skips values that clash with enum members', () {
+    final g = generateEntity(
+      collection: 'items',
+      documents: [
+        for (final (i, v) in ['name', 'name', 'index', 'a', 'a'].indexed)
+          restDoc('items/$i', {'kind': v, 'size': i.isEven ? 'big' : 'small'}),
+      ],
+      emitEnums: true,
+    );
+    expect(g.libSource, contains('final String kind;'));
+    expect(g.libSource, contains('final ItemSize size;'));
   });
 }

@@ -103,6 +103,12 @@ const _reserved = {
   'void', 'while', 'with', 'yield',
 };
 
+// Names an enum value cannot take: they clash with members every enum has.
+const _enumMemberNames = {
+  'values', 'name', 'index', 'hashCode', 'toString', 'runtimeType', //
+  'noSuchMethod',
+};
+
 final _identRe = RegExp(r'^[A-Za-z_$][A-Za-z0-9_$]*$');
 
 /// Converts an arbitrary Firestore field key into a valid, public Dart
@@ -237,7 +243,10 @@ GeneratedEntity generateEntity({
       if (f.strings.isEmpty || f.strings.length >= f.present) continue;
       if (f.strings.length > enumThreshold) continue;
       final ok = f.strings.every(
-        (v) => _identRe.hasMatch(v) && !_reserved.contains(v) && v != 'values',
+        (v) =>
+            _identRe.hasMatch(v) &&
+            !_reserved.contains(v) &&
+            !_enumMemberNames.contains(v),
       );
       if (ok) f.enumName = '$cls${pascalCase(f.name)}';
     }
