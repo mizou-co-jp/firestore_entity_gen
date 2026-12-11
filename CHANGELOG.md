@@ -6,7 +6,7 @@ First stable release.
 
 ### Breaking changes
 - Requires Dart 3.9 or later and the current analyzer / build / source_gen
-  (analyzer 8–14, build 3–5, source_gen 4).
+  (analyzer 9–14, build 4–5, source_gen 4.1+).
 - CLI: the generated part file is now `<collection>.firestore.dart` instead of
   `<collection>.g.dart`. The old name collided with `build_runner`, which
   deleted the file. Delete the old `.g.dart` file and re-run the CLI.
