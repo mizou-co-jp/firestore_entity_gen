@@ -89,7 +89,7 @@ Options (`--help` shows all):
 | Option | Default | Description |
 |---|---|---|
 | `-p, --project` | | GCP project id (required for REST) |
-| `-c, --collection` | | Collection id (required) |
+| `-c, --collection` | | Collection id or subcollection path such as `users/u1/posts`; files and class are named after the last segment (required) |
 | `-d, --database` | `(default)` | Firestore database id |
 | `-o, --out` | `lib/generated` | Output directory |
 | `--class-name` | singular of collection | Name of the generated class |

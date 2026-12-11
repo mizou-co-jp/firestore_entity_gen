@@ -75,7 +75,12 @@ Future<void> main(List<String> args) async {
       defaultsTo: '(default)',
       help: 'Firestore database id.',
     )
-    ..addOption('collection', abbr: 'c', help: 'Collection id (required).')
+    ..addOption(
+      'collection',
+      abbr: 'c',
+      help:
+          'Collection id or subcollection path, e.g. users/u1/posts (required).',
+    )
     ..addOption(
       'out',
       abbr: 'o',

@@ -222,8 +222,12 @@ GeneratedEntity generateEntity({
   bool emitEnums = false,
   int enumThreshold = 20,
 }) {
-  final cls = className ?? singularPascalCase(collection);
-  final baseName = collection.toLowerCase();
+  // `users/u1/posts` (a subcollection path) is named after `posts`.
+  final collectionId = collection
+      .split('/')
+      .lastWhere((s) => s.isNotEmpty, orElse: () => collection);
+  final cls = className ?? singularPascalCase(collectionId);
+  final baseName = collectionId.toLowerCase();
   final libFileName = '$baseName.dart';
   // Not `.g.dart`: build_runner owns that suffix and would delete the file.
   final partFileName = '$baseName.firestore.dart';

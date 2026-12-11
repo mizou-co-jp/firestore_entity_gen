@@ -130,4 +130,19 @@ void main() {
       'doc1',
     );
   });
+
+  test(
+    'names files and class after the last segment of a subcollection path',
+    () {
+      final g = generateEntity(
+        collection: 'users/u1/posts',
+        documents: [
+          restDoc('users/u1/posts/p1', {'title': 't'}),
+        ],
+      );
+      expect(g.libFileName, 'posts.dart');
+      expect(g.partFileName, 'posts.firestore.dart');
+      expect(g.libSource, contains('class Post {'));
+    },
+  );
 }
