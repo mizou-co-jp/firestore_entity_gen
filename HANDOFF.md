@@ -52,3 +52,6 @@
 - example は `cd example && dart run build_runner build` で `book.g.dart` を作り直す。
   `lib/cli/` は `dart run firestore_entity_gen:gen_from_firestore -c users --enum -j ../test/fixtures/users.json -o lib/cli`
 - 実データ（gcloud + Firestore REST）での CLI 実行は未確認（認証が無いため）。fixture の JSON でだけ確認
+
+## README 改善（2026-12-18, #472）
+冒頭に説明・Before/After（example の Book の実出力）・Quick start・Why を追加し、CLI と注釈の比較表は「Two ways to generate」へ移した。dry-run 警告 0。画像 image/snapshot-bmc-button.png は main に実在。版上げ・タグ・main への merge は未実施（利用者に確認してから）。
