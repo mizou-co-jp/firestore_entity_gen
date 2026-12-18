@@ -3,7 +3,109 @@
 [![pub package](https://img.shields.io/pub/v/firestore_entity_gen.svg)](https://pub.dev/packages/firestore_entity_gen)
 [![CI](https://github.com/mizou-co-jp/firestore_entity_gen/actions/workflows/ci.yml/badge.svg)](https://github.com/mizou-co-jp/firestore_entity_gen/actions/workflows/ci.yml)
 
-Typed Dart entity classes and Firestore map converters, generated two ways:
+Generate typed Dart classes for your Firestore documents, with a
+`fromFirestore` factory and a `toFirestore()` method, either by sampling a real
+collection (one CLI command) or from classes you annotate (`build_runner`).
+No `cloud_firestore` dependency, so it works with any Firestore client.
+
+## Before / After
+
+You write this (annotation workflow):
+
+```dart
+@FirestoreEntity(collection: 'books')
+class Book {
+  final String id;
+  final String title;
+  final double price;
+  final BookFormat format; // enum
+  final DateTime publishedAt;
+  final List<Author> authors; // nested @FirestoreEntity class
+  final String? subtitle;
+
+  const Book({required this.id, required this.title, required this.price,
+      required this.format, required this.publishedAt,
+      required this.authors, this.subtitle});
+
+  factory Book.fromFirestore(Map<String, dynamic> map) =>
+      _$BookFromFirestore(map);
+}
+```
+
+`dart run build_runner build` writes this (real output from
+[`example/`](example), trimmed to `Book`):
+
+```dart
+extension BookFirestoreExtension on Book {
+  Map<String, dynamic> toFirestore() => <String, dynamic>{
+    'id': id,
+    'title': title,
+    'price': price,
+    'format': format.name,
+    'publishedAt': publishedAt.toIso8601String(),
+    'authors': authors.map((e) => e.toFirestore()).toList(),
+    'subtitle': subtitle,
+  };
+}
+
+Book _$BookFromFirestore(Map<String, dynamic> map) => Book(
+  id: map['id'] as String,
+  title: map['title'] as String,
+  price: (map['price'] as num).toDouble(),
+  format: BookFormat.values.byName(map['format'] as String),
+  publishedAt: firestoreDateTime(map['publishedAt']),
+  authors: (map['authors'] as List)
+      .map<Author>(
+        (e) => Author.fromFirestore(Map<String, dynamic>.from(e as Map)),
+      )
+      .toList(),
+  subtitle: map['subtitle'] as String?,
+);
+```
+
+Use it:
+
+```dart
+final book = Book.fromFirestore({...snapshot.data()!, 'id': snapshot.id});
+await ref.set(book.toFirestore());
+```
+
+Don't want to write the class at all? The CLI samples a live collection and
+generates the class too (see [Workflow 1](#workflow-1-generate-classes-from-a-collection-cli)).
+
+## Quick start
+
+```sh
+dart pub add firestore_entity_gen
+dart pub add dev:build_runner     # only for the annotation workflow
+```
+
+**From an existing collection** (no class to write):
+
+```sh
+gcloud auth application-default login
+dart run firestore_entity_gen:gen_from_firestore -p <PROJECT_ID> -c users -o lib/models
+# -> lib/models/users.dart + lib/models/users.firestore.dart
+```
+
+**From your own class:** annotate it with `@FirestoreEntity()`, add
+`part 'x.g.dart';`, then run `dart run build_runner build`.
+
+Either way you get `X.fromFirestore(...)` and `x.toFirestore()`.
+
+## Why
+
+- **Less hand-written mapping.** No `fromJson`/`toJson` to keep in sync with
+  the fields; nested entities, lists, maps and enums are converted for you.
+- **Firestore-shaped by default.** `DateTime` is read from a `Timestamp`, ISO
+  string or epoch ms, `double` accepts the `int` Firestore may return, and
+  the document ID is a first-class `id` field. Plain `json_serializable`
+  needs custom converters for these.
+- **Start from the data.** The CLI infers field types (nullability, enums,
+  renamed keys) from real documents, so you do not need to write the class
+  first. `json_serializable` has no equivalent.
+
+## Two ways to generate
 
 | | **CLI** (`gen_from_firestore`) | **Annotation** (`@FirestoreEntity` + `build_runner`) |
 |---|---|---|
@@ -11,24 +113,8 @@ Typed Dart entity classes and Firestore map converters, generated two ways:
 | Types come from | sampling real documents in a collection | your field declarations |
 | Output | `<collection>.dart` + `<collection>.firestore.dart` | `<file>.g.dart` |
 
-Both produce a `fromFirestore` factory and a `toFirestore()` method:
-
-```dart
-final user = User.fromFirestore(snapshot.data()!, id: snapshot.id); // CLI
-final book = Book.fromFirestore({...snapshot.data()!, 'id': snapshot.id}); // annotation
-await ref.set(user.toFirestore());
-```
-
-The package has no dependency on `cloud_firestore`, so it works with any
-Firestore client (FlutterFire, the REST API, `firedart`, ...).
-
-## Installation
-
-```sh
-dart pub add firestore_entity_gen
-# Only needed for the @FirestoreEntity workflow:
-dart pub add dev:build_runner
-```
+The CLI-generated class takes the ID as `User.fromFirestore(snapshot.data()!, id: snapshot.id)`;
+annotated classes read `id` from the map (see [The `id` field](#the-id-field)).
 
 ## Workflow 1: generate classes from a collection (CLI)
 
