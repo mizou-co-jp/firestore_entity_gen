@@ -98,9 +98,8 @@ Either way you get `X.fromFirestore(...)` and `x.toFirestore()`.
 - **Less hand-written mapping.** No `fromJson`/`toJson` to keep in sync with
   the fields; nested entities, lists, maps and enums are converted for you.
 - **Firestore-shaped by default.** `DateTime` is read from a `Timestamp`, ISO
-  string or epoch ms, `double` accepts the `int` Firestore may return, and
-  the document ID is a first-class `id` field. Plain `json_serializable`
-  needs custom converters for these.
+  string or epoch ms, and the document ID is a first-class `id` field.
+  Plain `json_serializable` needs a custom converter for `Timestamp`.
 - **Start from the data.** The CLI infers field types (nullability, enums,
   renamed keys) from real documents, so you do not need to write the class
   first. `json_serializable` has no equivalent.
