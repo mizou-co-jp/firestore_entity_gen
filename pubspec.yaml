@@ -3,7 +3,7 @@ description: >-
   Generate typed Dart entity classes and Firestore map converters, either from
   live Firestore documents (CLI) or from @FirestoreEntity-annotated classes
   (build_runner).
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/mizou-co-jp/firestore_entity_gen
 issue_tracker: https://github.com/mizou-co-jp/firestore_entity_gen/issues
 topics:

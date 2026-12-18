@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- README: add an overview, a quick start and a platform support table.
+
 ## 0.1.0
 
 First stable release.
